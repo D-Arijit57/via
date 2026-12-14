@@ -23,6 +23,8 @@ DISTINCT_BUFFER = 0.05   # the assignment says to aim clearly above 1.5 m
 SAMPLE_STEP = 0.02       # from the assignment
 TIE_M = 0.001            # from the assignment
 MAX_REJECTED = 5
+TIGHTEN_ROUTES = 40      # how many of the shortest candidates get pulled tight
+TIGHTEN_TOL = 1e-9       # much stricter than TOL, so tightening never spends the allowance
 MAX_PROOF_CELLS = 120_000
 
 Waypoints = tuple[Point, ...]
@@ -45,7 +47,7 @@ def _is_safe_point(scene: Scene, p: Point, level: float) -> bool:
                and not passes_through(p, p, box) for box in scene.obstacles)
 
 
-def _is_safe_segment(scene: Scene, a: Point, b: Point, level: float) -> bool:
+def _is_safe_segment(scene: Scene, a: Point, b: Point, level: float, tol: float = TOL) -> bool:
     low, high = tuple(map(min, a, b)), tuple(map(max, a, b))
     for box in scene.obstacles:
         # Cheap test first: the segment's own bounding box is already far enough.
@@ -53,7 +55,7 @@ def _is_safe_segment(scene: Scene, a: Point, b: Point, level: float) -> bool:
                 or low[1] - box.hi[1] >= level or box.lo[1] - high[1] >= level
                 or low[2] - box.hi[2] >= level or box.lo[2] - high[2] >= level):
             continue
-        if segment_box_distance(a, b, box) < level - TOL or passes_through(a, b, box):
+        if segment_box_distance(a, b, box) < level - tol or passes_through(a, b, box):
             return False
     return True
 
@@ -158,6 +160,44 @@ def _tidy(scene: Scene, points: list[Point], level: float) -> Waypoints:
     return tuple(kept)
 
 
+def _length(route) -> float:
+    return math.fsum(map(math.dist, route, route[1:]))
+
+
+def _closest_on_segment(p: Point, a: Point, b: Point) -> Point:
+    step = [y - x for x, y in zip(a, b)]
+    squared = sum(s * s for s in step)
+    t = 0.0 if not squared else min(max(sum((q - x) * s for q, x, s in zip(p, a, step)) / squared, 0), 1)
+    return tuple(x + t * s for x, s in zip(a, step))
+
+
+def _tighten(scene: Scene, route: Waypoints, level: float) -> Waypoints:
+    """Shorten a route like pulling a string: move each turn while both sides stay safe.
+
+    Turning points start on box corner offsets, which leaves some slack. Every move
+    below goes to a place that cannot make the route longer.
+    """
+    points = list(route)
+    for _ in range(20):
+        before_sweep = _length(points)
+        for i in range(1, len(points) - 1):
+            back, ahead = points[i - 1], points[i + 1]
+            for aim in (ahead, back, _closest_on_segment(points[i], back, ahead)):
+                here, low, high = points[i], 0.0, 1.0
+                for _ in range(25):  # how far towards `aim` can we safely go?
+                    share = (low + high) / 2
+                    moved = tuple(round(x + (y - x) * share, 9) for x, y in zip(here, aim))
+                    if (_is_safe_segment(scene, back, moved, level, TIGHTEN_TOL)
+                            and _is_safe_segment(scene, moved, ahead, level, TIGHTEN_TOL)):
+                        points[i], low = moved, share
+                    else:
+                        high = share
+        points = list(_tidy(scene, points, level))
+        if before_sweep - _length(points) < 1e-6:
+            break
+    return tuple(points)
+
+
 def _via_routes(scene: Scene, level: float, spread: float) -> list[Waypoints]:
     """For every turning point, the shortest safe route that goes through it."""
     nodes = _nodes(scene, level, spread)
@@ -172,6 +212,9 @@ def _via_routes(scene: Scene, level: float, spread: float) -> list[Waypoints]:
         if path[0] != 0 or path[-1] != 1 or len(set(path)) != len(path):
             continue  # not reachable, or the path doubles back on itself
         routes[_tidy(scene, [nodes[i] for i in path], level)] = None
+    # Keep the loose routes too: they are what gives wider, clearly different choices.
+    tight = (_tighten(scene, r, level) for r in sorted(routes, key=_length)[:TIGHTEN_ROUTES])
+    routes.update(dict.fromkeys(tight))
     return list(routes)
 
 
@@ -183,8 +226,13 @@ def _widest_level(scene: Scene, spread: float) -> float:
 
     def reachable(level: float) -> bool:
         nodes = _nodes(scene, level, spread)
-        distance, _ = _shortest_paths(scene, nodes, 0, level, {}, target=1)
-        return distance[1] <= scene.max_distance + TOL
+        distance, previous = _shortest_paths(scene, nodes, 0, level, {}, target=1)
+        if distance[1] == math.inf:
+            return False
+        if distance[1] <= scene.max_distance + TOL:
+            return True
+        path = _tidy(scene, [nodes[i] for i in _trace(previous, 1)], level)
+        return _length(_tighten(scene, path, level)) <= scene.max_distance + TOL
 
     low, high = scene.clearance, min(ends)  # a route cannot be clearer than its own ends
     if high <= low:

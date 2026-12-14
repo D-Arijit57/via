@@ -23,10 +23,11 @@ class SceneError(ValueError):
     """The input is malformed. The message is safe to show to the user."""
 
 
+# lo, hi :  two opposite corners of the box 
 @dataclass(frozen=True)
 class Box:
     id: str
-    lo: Point
+    lo: Point 
     hi: Point
 
 
@@ -88,6 +89,7 @@ def read_json(path: Path) -> object:
         # Python accepts NaN and Infinity by default; both break comparisons.
         return json.loads(raw, parse_constant=_reject_constant)
     except SceneError:
+        # scene error is a type of value error so the next line would otherwise replace its message
         raise
     except (ValueError, RecursionError):
         raise SceneError(f"{path.name} is not valid JSON") from None
@@ -100,6 +102,10 @@ def _box(name: str, data: dict, label: str) -> Box:
         raise SceneError(f"{label}: every 'min' value must be <= its 'max' value")
     return Box(name, lo, hi)
 
+
+# read then check
+def load_scene(path: str | Path) -> Scene:
+    return parse_scene(read_json(Path(path)))
 
 def parse_scene(data: object) -> Scene:
     error = next(Draft202012Validator(SCENE_SCHEMA).iter_errors(data), None)
@@ -132,10 +138,6 @@ def parse_scene(data: object) -> Scene:
     if not all(map(math.isfinite, numbers)):
         raise SceneError("every number must be finite")
     return scene
-
-
-def load_scene(path: str | Path) -> Scene:
-    return parse_scene(read_json(Path(path)))
 
 
 def load_case(folder: str | Path, name: str) -> Scene:

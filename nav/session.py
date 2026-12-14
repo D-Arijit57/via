@@ -89,7 +89,7 @@ def load_session(path: Path) -> Session:
     try:
         routes = [tuple(tuple(float(x) for x in point) for point in route)
                   for route in routes[:MAX_STORED_ROUTES]]
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise SceneError("session file holds a broken route") from None
     return Session(parse_scene(data.get("scene")), routes, history[-MAX_HISTORY:])
 

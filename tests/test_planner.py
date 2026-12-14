@@ -197,3 +197,24 @@ def test_many_obstacles_do_not_hide_the_wide_detours():
     routes = best(scene)
     assert len(routes) == 3
     check_independently(scene, routes)
+
+
+@pytest.mark.parametrize("limit", [9.95, 9.90])
+def test_route_is_found_when_the_distance_limit_is_tight(limit):
+    """Going round O1 takes at least about 9.87 m; corner points alone give 10.07 m."""
+    scene = replace(A, max_distance=limit)
+    routes = best(scene)
+    assert routes
+    check_independently(scene, routes)
+
+
+def test_shortest_route_is_close_to_the_true_shortest():
+    assert 9.869 <= best(A)[0].report.length_m < 9.91
+
+
+def test_huge_number_in_session_is_an_input_error(tmp_path):
+    path = tmp_path / "session.json"
+    save_session(path, Session(A))
+    path.write_text(path.read_text().replace('"routes": []', '"routes": [[[1' + "0" * 400 + ', 0, 0]]]'))
+    with pytest.raises(SceneError):
+        load_session(path)
