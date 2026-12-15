@@ -1,0 +1,9 @@
+{"time": "2026-12-14T22:03:52.774+00:00", "event": "request", "request": "Use case B obstacles and limit altitude to 4 m.", "scene": "A", "provider": "ollama", "model": "qwen3:8b"}
+{"time": "2026-12-14T22:03:56.617+00:00", "event": "tool_call", "tool": "update_constraints", "arguments": "{\"use_case\":\"B\",\"max_altitude\":4}"}
+{"time": "2026-12-14T22:03:56.623+00:00", "event": "constraints_changed", "changes": ["max_altitude changed from 9.0 to 4.0", "obstacles changed: 1 added, 0 removed"]}
+{"time": "2026-12-14T22:04:01.543+00:00", "event": "tool_call", "tool": "generate_routes", "arguments": "{\"strategy\":\"direct\"}"}
+{"time": "2026-12-14T22:04:01.544+00:00", "event": "validation", "attempt": 1, "strategy": "direct", "margin": 0.0, "valid": 0, "rejected_checks": {"obstacle_clearance": 1}, "proven_impossible": null}
+{"time": "2026-12-14T22:04:05.306+00:00", "event": "tool_call", "tool": "generate_routes", "arguments": "{\"strategy\":\"around\"}"}
+{"time": "2026-12-14T22:04:06.050+00:00", "event": "validation", "attempt": 2, "strategy": "around", "margin": 0.0, "valid": 287, "rejected_checks": {}, "proven_impossible": null}
+{"time": "2026-12-14T22:04:09.390+00:00", "event": "tool_call", "tool": "finish", "arguments": "{}"}
+{"time": "2026-12-14T22:04:09.394+00:00", "event": "decision", "status": "ok", "recommended": "R1", "attempts": 2, "summary": "R1 is recommended: the shortest of 3 distinct valid route(s) found, 9.890 m long with a minimum clearance of 0.500 m. R2: 9.890 m, clearance 0.500 m. R3: 10.635 m, clearance 0.500 m. Rejected candidates failed: obstacle_clearance. Changes applied: max_altitude 9.0 -> 4.0; obstacles now O1, O2."}

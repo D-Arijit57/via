@@ -1,0 +1,10 @@
+{"time": "2026-12-14T22:03:30.152+00:00", "event": "request", "request": "Find three routes and recommend the shortest.", "scene": "A", "provider": "ollama", "model": "qwen3:8b"}
+{"time": "2026-12-14T22:03:36.705+00:00", "event": "tool_call", "tool": "generate_routes", "arguments": "{\"strategy\":\"direct\"}"}
+{"time": "2026-12-14T22:03:37.340+00:00", "event": "validation", "attempt": 1, "strategy": "direct", "margin": 0.0, "valid": 0, "rejected_checks": {"obstacle_clearance": 1}, "proven_impossible": null}
+{"time": "2026-12-14T22:03:37.341+00:00", "event": "tool_call", "tool": "generate_routes", "arguments": "{\"strategy\":\"around\"}"}
+{"time": "2026-12-14T22:03:37.341+00:00", "event": "retry", "attempt": 2, "strategy": "around", "margin": 0.0, "reason": "no valid route yet; trying another strategy"}
+{"time": "2026-12-14T22:03:37.845+00:00", "event": "validation", "attempt": 2, "strategy": "around", "margin": 0.0, "valid": 379, "rejected_checks": {}, "proven_impossible": null}
+{"time": "2026-12-14T22:03:37.971+00:00", "event": "tool_call", "tool": "generate_routes", "arguments": "{\"strategy\":\"around\",\"margin\":0.5}"}
+{"time": "2026-12-14T22:03:38.503+00:00", "event": "validation", "attempt": 3, "strategy": "around", "margin": 0.5, "valid": 344, "rejected_checks": {}, "proven_impossible": null}
+{"time": "2026-12-14T22:03:52.099+00:00", "event": "model_note", "text": "Here are the three routes found:\n\n1. **Route 1**: Length = 9.89 meters, Minimum Clearance = 0.5 meters.\n2. **Route 2**: Length = 9.89 meters, Minimum Clearance = 0.5 meters.\n3. **Route 3**: Length = 10.635 meters, Minimum Clearance = 0.5 meters.\n\nSince the preference is set to \"shortest,\" the first two routes are the shortest and are recommended."}
+{"time": "2026-12-14T22:03:52.103+00:00", "event": "decision", "status": "ok", "recommended": "R1", "attempts": 3, "summary": "R1 is recommended: the shortest of 3 distinct valid route(s) found, 9.890 m long with a minimum clearance of 0.500 m. R2: 9.890 m, clearance 0.500 m. R3: 10.635 m, clearance 0.500 m. Rejected candidates failed: obstacle_clearance."}
